@@ -93,10 +93,14 @@ export const CityViewDrawer: React.FC<CityViewDrawerProps> = ({
   const [revAddr, setRevAddr] = useState<VWorldReverseResult | null>(null);
   const [revLoading, setRevLoading] = useState(false);
   const [revError, setRevError] = useState<string | null>(null);
+  const [facilityFilter, setFacilityFilter] = useState<'all' | FacilityPoint['type']>('all');
+  const [showAllFacilities, setShowAllFacilities] = useState(false);
 
   useEffect(() => {
     setSgisRows(null);
     setSgisError(null);
+    setFacilityFilter('all');
+    setShowAllFacilities(false);
   }, [city?.id]);
 
   useEffect(() => {
@@ -722,38 +726,97 @@ export const CityViewDrawer: React.FC<CityViewDrawerProps> = ({
             </div>
 
             {/* 지역 내 불가사의 & 시설물 목록 */}
-            {cityFacilities.length > 0 && (
-              <div>
-                <h3 className="mb-2 text-xs font-semibold text-[#F0DFB3]">
-                  소재 불가사의 · 주요 시설 ({cityFacilities.length})
-                </h3>
-                <div className="space-y-1.5">
-                  {cityFacilities.map((f) => (
+            {cityFacilities.length > 0 && (() => {
+              const typeCounts = new Map<FacilityPoint['type'], number>();
+              for (const f of cityFacilities) {
+                typeCounts.set(f.type, (typeCounts.get(f.type) ?? 0) + 1);
+              }
+              const filtered =
+                facilityFilter === 'all'
+                  ? cityFacilities
+                  : cityFacilities.filter((f) => f.type === facilityFilter);
+              const visibleList = showAllFacilities ? filtered : filtered.slice(0, 8);
+              return (
+                <div>
+                  <h3 className="mb-2 text-xs font-semibold text-[#F0DFB3]">
+                    소재 불가사의 · 주요 시설 ({cityFacilities.length})
+                  </h3>
+                  {typeCounts.size > 1 && cityFacilities.length > 6 && (
+                    <div className="mb-2 flex flex-wrap gap-1">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setFacilityFilter('all');
+                          setShowAllFacilities(false);
+                        }}
+                        className={`cursor-pointer rounded px-2 py-0.5 text-[10.5px] transition-colors ${
+                          facilityFilter === 'all'
+                            ? 'bg-[#1D324A] font-medium text-[#F5D684]'
+                            : 'bg-[#0E1A28] text-[#859BB0] hover:text-[#DCE4EC]'
+                        }`}
+                      >
+                        전체 ({cityFacilities.length})
+                      </button>
+                      {Array.from(typeCounts.entries()).map(([t, cnt]) => (
+                        <button
+                          key={t}
+                          type="button"
+                          onClick={() => {
+                            setFacilityFilter(t);
+                            setShowAllFacilities(false);
+                          }}
+                          className={`cursor-pointer rounded px-2 py-0.5 text-[10.5px] transition-colors ${
+                            facilityFilter === t
+                              ? 'bg-[#1D324A] font-medium text-[#F5D684]'
+                              : 'bg-[#0E1A28] text-[#859BB0] hover:text-[#DCE4EC]'
+                          }`}
+                        >
+                          {FACILITY_TYPE_LABEL[t]} ({cnt})
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                  <div className="space-y-1.5">
+                    {visibleList.map((f) => (
+                      <button
+                        key={f.id}
+                        type="button"
+                        onClick={() => onFocusFacility(f)}
+                        className="flex w-full cursor-pointer items-center justify-between rounded border border-[#1E2F42] bg-[#101E2E] px-2.5 py-2 text-left transition-colors hover:border-[#D4A84B]/50 hover:bg-[#16273B]"
+                      >
+                        <div className="min-w-0 pr-2">
+                          <div className="truncate text-xs font-medium text-[#ECEAE2]">
+                            {f.isWonder && (
+                              <span className="mr-1.5 text-[#F5D684]">★</span>
+                            )}
+                            {f.name}
+                          </div>
+                          <div className="text-[10.5px] text-[#7F95AA]">
+                            {FACILITY_TYPE_LABEL[f.type]} · {f.subCategory}
+                          </div>
+                        </div>
+                        <div className="font-mono-num shrink-0 text-right text-[11px] font-medium text-[#D4A84B]">
+                          {f.metricValue > 0
+                            ? `${f.metricValue.toLocaleString('ko-KR')} ${f.metricUnit}`
+                            : '자료 없음'}
+                        </div>
+                      </button>
+                    ))}
+                  </div>
+                  {filtered.length > 8 && (
                     <button
-                      key={f.id}
                       type="button"
-                      onClick={() => onFocusFacility(f)}
-                      className="flex w-full cursor-pointer items-center justify-between rounded border border-[#1E2F42] bg-[#101E2E] px-2.5 py-2 text-left transition-colors hover:border-[#D4A84B]/50 hover:bg-[#16273B]"
+                      onClick={() => setShowAllFacilities((v) => !v)}
+                      className="mt-2 w-full cursor-pointer rounded border border-[#1E2F42] bg-[#0D1A28] py-1.5 text-[11px] font-medium text-[#9BB0C4] transition-colors hover:border-[#D4A84B]/50 hover:text-[#F5D684]"
                     >
-                      <div className="min-w-0 pr-2">
-                        <div className="truncate text-xs font-medium text-[#ECEAE2]">
-                          {f.isWonder && (
-                            <span className="mr-1.5 text-[#F5D684]">★</span>
-                          )}
-                          {f.name}
-                        </div>
-                        <div className="text-[10.5px] text-[#7F95AA]">
-                          {FACILITY_TYPE_LABEL[f.type]} · {f.subCategory}
-                        </div>
-                      </div>
-                      <div className="font-mono-num shrink-0 text-right text-[11px] font-medium text-[#D4A84B]">
-                        {f.metricValue.toLocaleString('ko-KR')} {f.metricUnit}
-                      </div>
+                      {showAllFacilities
+                        ? '목록 접기'
+                        : `나머지 ${filtered.length - 8}곳 더 보기`}
                     </button>
-                  ))}
+                  )}
                 </div>
-              </div>
-            )}
+              );
+            })()}
 
             {/* SGIS 실시간 자치구·일반구 세분화 조회 */}
             {(sgisCityMeta || (displayedSubdistricts && displayedSubdistricts.length > 1)) && (

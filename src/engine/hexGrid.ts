@@ -519,9 +519,13 @@ function assembleWorldFromCitiesAndHexes(
   }
 
   // 5km 육각 격자별 공간 문화 밀도(Culture Hotspots) 계산 — 가우시안 커널 밀도 추정
+  // 대학 보조 커널은 주요 연구중심대학(연간 총 연구비, 억원/년) 24곳만 반영해
+  // 신규 310개 대학 밀집으로 수도권 문화유산 0곳 도시가 100점으로 포화되는 왜곡을 방지함
   const culturalSites = facilities.filter((f) => f.type === 'cultural_site' && f.x !== undefined && f.y !== undefined);
   const parkSites = facilities.filter((f) => f.type === 'national_park' && f.x !== undefined && f.y !== undefined);
-  const univSites = facilities.filter((f) => f.type === 'university' && f.x !== undefined && f.y !== undefined);
+  const univSites = facilities.filter(
+    (f) => f.type === 'university' && f.metricUnit === '억원/년' && f.x !== undefined && f.y !== undefined
+  );
 
   const citySiteCountMap = new Map<string, number>();
   for (const site of culturalSites) {

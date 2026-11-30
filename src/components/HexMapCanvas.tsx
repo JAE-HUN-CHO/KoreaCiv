@@ -898,6 +898,7 @@ export const HexMapCanvas: React.FC<HexMapCanvasProps> = ({
     }
 
     // 11. 시설물 & 불가사의(Wonder) 마커
+    const placedFacilityLabels: { x1: number; y1: number; x2: number; y2: number }[] = [];
     const drawFacilityMarker = (f: FacilityPoint) => {
       if (f.x === undefined || f.y === undefined) return;
       const sx = toScreenX(f.x);
@@ -938,11 +939,16 @@ export const HexMapCanvas: React.FC<HexMapCanvasProps> = ({
           ctx.font = '600 10.5px "Noto Sans KR", sans-serif';
           const text = f.name;
           const tw = ctx.measureText(text).width;
+          const lx1 = sx - tw / 2 - 5;
+          const ly1 = sy - r - 19;
+          const lx2 = lx1 + tw + 10;
+          const ly2 = ly1 + 16;
+          placedFacilityLabels.push({ x1: lx1, y1: ly1, x2: lx2, y2: ly2 });
           ctx.fillStyle = 'rgba(12, 22, 34, 0.88)';
-          ctx.fillRect(sx - tw / 2 - 5, sy - r - 19, tw + 10, 16);
+          ctx.fillRect(lx1, ly1, tw + 10, 16);
           ctx.strokeStyle = 'rgba(247, 218, 130, 0.65)';
           ctx.lineWidth = 0.8;
-          ctx.strokeRect(sx - tw / 2 - 5, sy - r - 19, tw + 10, 16);
+          ctx.strokeRect(lx1, ly1, tw + 10, 16);
           ctx.fillStyle = '#FAE7A5';
           ctx.textAlign = 'center';
           ctx.textBaseline = 'middle';
@@ -966,12 +972,29 @@ export const HexMapCanvas: React.FC<HexMapCanvasProps> = ({
       if (cam.zoom >= 2.2 || isHovered || isSelected) {
         ctx.font = '500 10px "Noto Sans KR", sans-serif';
         const tw = ctx.measureText(f.name).width;
-        ctx.fillStyle = 'rgba(11, 20, 31, 0.88)';
-        ctx.fillRect(sx - tw / 2 - 4, sy - r - 17, tw + 8, 15);
-        ctx.fillStyle = '#E8E6DF';
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.fillText(f.name, sx, sy - r - 9.5);
+        const lx1 = sx - tw / 2 - 4;
+        const ly1 = sy - r - 17;
+        const lx2 = lx1 + tw + 8;
+        const ly2 = ly1 + 15;
+        let collides = false;
+        if (!isHovered && !isSelected) {
+          for (let i = 0; i < placedFacilityLabels.length; i++) {
+            const pr = placedFacilityLabels[i];
+            if (lx1 - 2 < pr.x2 && lx2 + 2 > pr.x1 && ly1 - 2 < pr.y2 && ly2 + 2 > pr.y1) {
+              collides = true;
+              break;
+            }
+          }
+        }
+        if (!collides) {
+          placedFacilityLabels.push({ x1: lx1, y1: ly1, x2: lx2, y2: ly2 });
+          ctx.fillStyle = 'rgba(11, 20, 31, 0.88)';
+          ctx.fillRect(lx1, ly1, tw + 8, 15);
+          ctx.fillStyle = '#E8E6DF';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(f.name, sx, sy - r - 9.5);
+        }
       }
       ctx.restore();
     };
@@ -1173,6 +1196,24 @@ export const HexMapCanvas: React.FC<HexMapCanvasProps> = ({
     visibleFacilities,
   ]);
 
+  const pendingDrawRafRef = useRef<number>(0);
+  const scheduleDraw = useCallback(() => {
+    if (pendingDrawRafRef.current) return;
+    pendingDrawRafRef.current = requestAnimationFrame(() => {
+      pendingDrawRafRef.current = 0;
+      drawScene();
+    });
+  }, [drawScene]);
+
+  useEffect(() => {
+    return () => {
+      if (pendingDrawRafRef.current) {
+        cancelAnimationFrame(pendingDrawRafRef.current);
+        pendingDrawRafRef.current = 0;
+      }
+    };
+  }, []);
+
   // 애니메이션 루프 (Fly-To 시에만 연속 갱신, 평소에는 상태 변화 시 1회 렌더)
   useEffect(() => {
     let rafId = 0;
@@ -1299,11 +1340,11 @@ export const HexMapCanvas: React.FC<HexMapCanvasProps> = ({
         zoom: newZoom,
       };
       onZoomChange?.(newZoom);
-      drawScene();
+      scheduleDraw();
     };
     canvas.addEventListener('wheel', onWheel, { passive: false });
     return () => canvas.removeEventListener('wheel', onWheel);
-  }, [drawScene, onZoomChange]);
+  }, [scheduleDraw, onZoomChange]);
 
   // 터치 핀치 줌: 화면에 닿아 있는 포인터 위치
   const pointersRef = useRef(new Map<number, { x: number; y: number }>());
@@ -1365,7 +1406,7 @@ export const HexMapCanvas: React.FC<HexMapCanvasProps> = ({
         zoom: newZoom,
       };
       onZoomChange?.(newZoom);
-      drawScene();
+      scheduleDraw();
       return;
     }
     if (dragRef.current.isDown) {
@@ -1379,7 +1420,7 @@ export const HexMapCanvas: React.FC<HexMapCanvasProps> = ({
         x: dragRef.current.startCamX - dx / cameraRef.current.zoom,
         y: dragRef.current.startCamY - dy / cameraRef.current.zoom,
       };
-      drawScene();
+      scheduleDraw();
       return;
     }
 
@@ -1400,7 +1441,7 @@ export const HexMapCanvas: React.FC<HexMapCanvasProps> = ({
       onHoverHex(hex);
       changed = true;
     }
-    if (changed) drawScene();
+    if (changed) scheduleDraw();
   };
 
   const handlePointerUp = (e: React.PointerEvent<HTMLCanvasElement>) => {

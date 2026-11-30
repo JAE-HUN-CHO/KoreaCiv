@@ -202,11 +202,27 @@ for (const [label, build] of worlds) {
         assert.equal(small.length, 0, small.map((f) => f.name).join(', '));
       });
 
-      it('Wonder는 종류별 상위 5곳', () => {
-        for (const kind of ['natural', 'academic'] as const) {
+      it('Wonder는 종류별 상위 5곳 (자연·학문·문화)', () => {
+        for (const kind of ['natural', 'academic', 'cultural'] as const) {
           const n = world.wonders.filter((w) => w.wonderKind === kind).length;
           assert.equal(n, CIV_RULES.wonders[`${kind}TopN`], `${kind} Wonder ${n}곳`);
         }
+        // 신규 310개 대학(만원/교원)이 학문 불가사의에 섞이지 않는지 확인
+        const badAcademic = world.wonders.filter(
+          (w) => w.wonderKind === 'academic' && w.metricUnit !== '억원/년'
+        );
+        assert.equal(badAcademic.length, 0, '단위가 다른 대학이 학문 불가사의에 포함됨');
+      });
+
+      it('문화 밀도가 신규 310개 대학 밀집으로 100점 포화되지 않음', () => {
+        const saturatedEmpty = world.cities.filter(
+          (c) => c.culturalSiteCount === 0 && c.cultureScore >= 100
+        );
+        assert.equal(
+          saturatedEmpty.length,
+          0,
+          `문화유산 0곳인데 100점 포화: ${saturatedEmpty.map((c) => c.name).join(', ')}`
+        );
       });
 
       it('모든 시설이 존재하는 도시를 참조함', () => {

@@ -15,6 +15,8 @@ export const WondersPanel: React.FC<WondersPanelProps> = ({
   onClose,
 }) => {
   const [tab, setTab] = useState<'wonders' | 'parks' | 'universities' | 'cultural'>('wonders');
+  const [univQuery, setUnivQuery] = useState('');
+  const [univScope, setUnivScope] = useState<'all' | 'top24' | 'with_grant'>('all');
 
   const { naturalWonders, academicWonders, culturalWonders, allParks, allUnivs, allCultural } =
     useMemo(() => {
@@ -54,7 +56,15 @@ export const WondersPanel: React.FC<WondersPanelProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-40 flex items-center justify-center bg-[#040A12]/72 p-4 backdrop-blur-xs">
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label="대한민국의 불가사의"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+      className="fixed inset-0 z-40 flex items-center justify-center bg-[#040A12]/72 p-4 backdrop-blur-xs"
+    >
       <div className="flex h-[min(760px,88vh)] w-[min(1120px,96vw)] flex-col overflow-hidden rounded border border-[#293D54] bg-[#0D1927]">
         {/* 헤더 */}
         <div className="flex items-center justify-between border-b border-[#1E2F42] px-5 py-3.5">
@@ -280,45 +290,114 @@ export const WondersPanel: React.FC<WondersPanelProps> = ({
             </table>
           )}
 
-          {tab === 'universities' && (
-            <table className="w-full border-collapse text-left text-xs">
-              <thead>
-                <tr className="border-b border-[#223449] text-[11px] text-[#8FA4B8]">
-                  <th className="py-2 px-2 font-medium">순위</th>
-                  <th className="py-2 px-2 font-medium">대학명</th>
-                  <th className="py-2 px-2 font-medium">소재 시도</th>
-                  <th className="py-2 px-2 font-medium">분류</th>
-                  <th className="py-2 px-2 text-right font-medium">연간 연구비</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[#182738]">
-                {allUnivs.map((u, idx) => (
-                  <tr
-                    key={u.id}
-                    onClick={() => handleClick(u)}
-                    className="cursor-pointer hover:bg-[#142334]"
-                  >
-                    <td className="font-mono-num py-2 px-2 text-[#859BB0]">
-                      {idx + 1}
-                    </td>
-                    <td className="py-2 px-2 font-medium text-[#ECEAE2]">
-                      {u.isWonder && (
-                        <span className="mr-1.5 text-[#F5D684]">★</span>
-                      )}
-                      {u.name}
-                    </td>
-                    <td className="py-2 px-2 text-[#8FA4B8]">
-                      {PROVINCE_META[u.province].shortName}
-                    </td>
-                    <td className="py-2 px-2 text-[#859BB0]">{u.subCategory}</td>
-                    <td className="font-mono-num py-2 px-2 text-right font-semibold text-[#6BB5FF]">
-                      {u.metricValue.toLocaleString('ko-KR')} {u.metricUnit}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          )}
+          {tab === 'universities' && (() => {
+            const q = univQuery.trim().toLowerCase();
+            const filteredUnivs = allUnivs.filter((u) => {
+              if (univScope === 'top24' && u.metricUnit !== '억원/년') return false;
+              if (univScope === 'with_grant' && u.metricValue <= 0) return false;
+              if (
+                q &&
+                !u.name.toLowerCase().includes(q) &&
+                !PROVINCE_META[u.province].shortName.toLowerCase().includes(q) &&
+                !u.subCategory.toLowerCase().includes(q)
+              ) {
+                return false;
+              }
+              return true;
+            });
+            return (
+              <div>
+                <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-1">
+                    {(
+                      [
+                        ['all', `전체 (${allUnivs.length})`],
+                        ['top24', '주요 연구대학 (24)'],
+                        ['with_grant', '연구비 공시 대학'],
+                      ] as const
+                    ).map(([id, label]) => (
+                      <button
+                        key={id}
+                        type="button"
+                        onClick={() => setUnivScope(id)}
+                        className={`cursor-pointer rounded px-2.5 py-1 text-[11px] font-medium transition-colors ${
+                          univScope === id
+                            ? 'bg-[#1A2D42] text-[#F5D684]'
+                            : 'bg-[#0A141F] text-[#8DA2B7] hover:text-[#ECEAE2]'
+                        }`}
+                      >
+                        {label}
+                      </button>
+                    ))}
+                  </div>
+                  <input
+                    type="text"
+                    value={univQuery}
+                    onChange={(e) => setUnivQuery(e.target.value)}
+                    placeholder="대학명·지역 검색..."
+                    className="w-48 rounded border border-[#24374C] bg-[#0A131E] px-2.5 py-1 text-xs text-[#E8E6DF] placeholder-[#6B8299] focus:border-[#D4A84B] focus:outline-none"
+                  />
+                </div>
+                <table className="w-full border-collapse text-left text-xs">
+                  <thead>
+                    <tr className="border-b border-[#223449] text-[11px] text-[#8FA4B8]">
+                      <th className="py-2 px-2 font-medium">순위</th>
+                      <th className="py-2 px-2 font-medium">대학명</th>
+                      <th className="py-2 px-2 font-medium">소재 시도</th>
+                      <th className="py-2 px-2 font-medium">분류</th>
+                      <th className="py-2 px-2 text-right font-medium">연구비 (총액 / 1인당)</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[#182738]">
+                    {filteredUnivs.map((u, idx) => {
+                      const prev = idx > 0 ? filteredUnivs[idx - 1] : null;
+                      const showUnitDivider =
+                        prev && prev.metricUnit === '억원/년' && u.metricUnit !== '억원/년';
+                      return (
+                        <React.Fragment key={u.id}>
+                          {showUnitDivider && (
+                            <tr className="bg-[#0A141F]">
+                              <td
+                                colSpan={5}
+                                className="px-2 py-1.5 text-[11px] text-[#8FA4B8]"
+                              >
+                                이하 대학알리미 본교 목록 — 지표 단위: 전임교원 1인당 교외 연구비 (만원/교원)
+                              </td>
+                            </tr>
+                          )}
+                          <tr
+                            onClick={() => handleClick(u)}
+                            className="cursor-pointer hover:bg-[#142334]"
+                          >
+                            <td className="font-mono-num py-2 px-2 text-[#859BB0]">
+                              {idx + 1}
+                            </td>
+                            <td className="py-2 px-2 font-medium text-[#ECEAE2]">
+                              {u.isWonder && (
+                                <span className="mr-1.5 text-[#F5D684]">★</span>
+                              )}
+                              {u.name}
+                            </td>
+                            <td className="py-2 px-2 text-[#8FA4B8]">
+                              {PROVINCE_META[u.province].shortName}
+                            </td>
+                            <td className="py-2 px-2 text-[#859BB0]">{u.subCategory}</td>
+                            <td className="font-mono-num py-2 px-2 text-right font-semibold text-[#6BB5FF]">
+                              {u.metricValue > 0 ? (
+                                `${u.metricValue.toLocaleString('ko-KR')} ${u.metricUnit}`
+                              ) : (
+                                <span className="font-normal text-[#6B8299]">자료 없음</span>
+                              )}
+                            </td>
+                          </tr>
+                        </React.Fragment>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            );
+          })()}
 
           {tab === 'cultural' && (
             <table className="w-full border-collapse text-left text-xs">
