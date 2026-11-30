@@ -21,6 +21,7 @@ import {
   type HistoryRenderContext,
 } from './engine/history';
 import { latLonToKm } from './data/koreaGeography';
+import { LENS_DEFINITIONS } from './data/rules';
 import { TopBar, type WorkspaceTab } from './components/TopBar';
 import { HexMapCanvas, type CameraTarget } from './components/HexMapCanvas';
 import { LensSidebar } from './components/LensSidebar';
@@ -55,22 +56,76 @@ const REGION_PRESETS: { id: string; label: string; lat: number; lon: number; zoo
   { id: 'jeju', label: '제주', lat: 33.38, lon: 126.55, zoom: 4.5 },
 ];
 
+const VALID_LENS_IDS = new Set<string>(LENS_DEFINITIONS.map((l) => l.id));
+const VALID_TABS = new Set<WorkspaceTab>(['map', 'advisors', 'explorer', 'wonders', 'live_api']);
+
+function readInitialUrlState() {
+  if (typeof window === 'undefined') {
+    return { tab: 'map' as WorkspaceTab, lens: 'terrain' as LensId, city: null as string | null, compare: null as string | null };
+  }
+  const params = new URLSearchParams(window.location.search);
+  const rawTab = params.get('tab');
+  const rawLens = params.get('lens');
+  const rawCity = params.get('city');
+  const rawCompare = params.get('compare');
+  return {
+    tab: rawTab && VALID_TABS.has(rawTab as WorkspaceTab) ? (rawTab as WorkspaceTab) : ('map' as WorkspaceTab),
+    lens: rawLens && VALID_LENS_IDS.has(rawLens) ? (rawLens as LensId) : ('terrain' as LensId),
+    city: rawCity || null,
+    compare: rawCompare || null,
+  };
+}
+
 export default function App() {
   const [world, setWorld] = useState<KoreaCivWorld>(() => getKoreaCivWorld());
   const [liveLoading, setLiveLoading] = useState(false);
   const mountedRef = useRef(true);
 
-  const [activeTab, setActiveTab] = useState<WorkspaceTab>('map');
-  const [activeLens, setActiveLens] = useState<LensId>('terrain');
+  const initialUrl = useMemo(() => readInitialUrlState(), []);
+  const [activeTab, setActiveTab] = useState<WorkspaceTab>(initialUrl.tab);
+  const [activeLens, setActiveLens] = useState<LensId>(initialUrl.lens);
   // 휴대폰 폭(768px 미만)에서는 지도가 먼저 보이도록 렌즈 패널을 접은 채로 시작
   const [sidebarCollapsed, setSidebarCollapsed] = useState(
     () => typeof window !== 'undefined' && window.matchMedia('(max-width: 767px)').matches
   );
   const [sourcesOpen, setSourcesOpen] = useState(false);
 
-  const [selectedCityId, setSelectedCityId] = useState<string | null>(null);
-  const [compareMode, setCompareMode] = useState(false);
-  const [compareCityId, setCompareCityId] = useState<string | null>(null);
+  const [selectedCityId, setSelectedCityId] = useState<string | null>(() =>
+    initialUrl.city && world.cityMap.has(initialUrl.city) ? initialUrl.city : null
+  );
+  const [compareMode, setCompareMode] = useState<boolean>(() =>
+    Boolean(
+      initialUrl.city &&
+        initialUrl.compare &&
+        initialUrl.city !== initialUrl.compare &&
+        world.cityMap.has(initialUrl.city) &&
+        world.cityMap.has(initialUrl.compare)
+    )
+  );
+  const [compareCityId, setCompareCityId] = useState<string | null>(() =>
+    initialUrl.compare &&
+    initialUrl.compare !== initialUrl.city &&
+    world.cityMap.has(initialUrl.compare)
+      ? initialUrl.compare
+      : null
+  );
+
+  // URL 쿼리 동기화 (딥링크 공유 및 새로고침 시 상태 유지)
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const params = new URLSearchParams(window.location.search);
+    if (activeTab !== 'map') params.set('tab', activeTab);
+    else params.delete('tab');
+    if (activeLens !== 'terrain') params.set('lens', activeLens);
+    else params.delete('lens');
+    if (selectedCityId) params.set('city', selectedCityId);
+    else params.delete('city');
+    if (compareMode && compareCityId) params.set('compare', compareCityId);
+    else params.delete('compare');
+    const qs = params.toString();
+    const nextUrl = qs ? `${window.location.pathname}?${qs}${window.location.hash}` : `${window.location.pathname}${window.location.hash}`;
+    window.history.replaceState(null, '', nextUrl);
+  }, [activeTab, activeLens, selectedCityId, compareMode, compareCityId]);
   const [pickingCompareFromMap, setPickingCompareFromMap] = useState(false);
   const [selectedHexId, setSelectedHexId] = useState<string | null>(null);
   const [selectedFacilityId, setSelectedFacilityId] = useState<string | null>(null);

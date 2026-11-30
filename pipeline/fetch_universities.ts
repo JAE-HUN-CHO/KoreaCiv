@@ -234,10 +234,24 @@ async function main() {
   let geocoded = 0;
   let requestFailures = 0;
   let grantFallbackCount = 0;
-  const results = await runWithConcurrency(targets, 5, async (school) => {
+  const results = await runWithConcurrency(targets, 3, async (school) => {
     let point: { lat: number; lon: number } | null = null;
     try {
       point = await vworldGeocode(school.schlKrnNm, cache);
+      // 지역 불일치 시 "지역명 + 학교명"으로 1회 보강 검색 (예: "경기 을지대학교")
+      const expectedProvs = ZN_NM_TO_PROVINCES[school.znNm];
+      if (point && expectedProvs && school.znNm) {
+        const minDist = Math.min(
+          ...RAW_CITIES.filter((c) => expectedProvs.includes(c.province)).map((c) =>
+            haversineKm(point!.lat, point!.lon, c.lat, c.lon)
+          )
+        );
+        if (minDist > 50) {
+          const regionPrefix = school.znNm === '전남광주' ? '광주' : school.znNm;
+          const retryPoint = await vworldGeocode(`${regionPrefix} ${school.schlKrnNm}`, cache);
+          if (retryPoint) point = retryPoint;
+        }
+      }
     } catch {
       // 네트워크 오류 등 요청 자체가 실패 — 캐시 안 타므로 재실행하면 다시 시도됨
       requestFailures++;

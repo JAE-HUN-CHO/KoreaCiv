@@ -24,6 +24,7 @@ import {
   type SgisBoundaryOverlay,
   type SgisSubdistrictsResponse,
 } from '../services/publicApis';
+import { useNativeDialog } from '../utils/useModalFocus';
 
 interface LiveApiPanelProps {
   apiStatus: ApiStatusResponse | null;
@@ -91,6 +92,7 @@ export const LiveApiPanel: React.FC<LiveApiPanelProps> = ({
   onClearCustomPins,
   onClose,
 }) => {
+  const dialogRef = useNativeDialog();
   const statusLabel = (ok: boolean) =>
     apiStatus?.staticMode ? (ok ? '스냅샷' : '정적 배포 미지원') : ok ? '연결됨' : '키 필요';
   const [tab, setTab] = useState<ApiTab>('sgis');
@@ -345,7 +347,18 @@ export const LiveApiPanel: React.FC<LiveApiPanelProps> = ({
   }, [kosisData]);
 
   return (
-    <div className="fixed inset-0 z-40 flex items-center justify-center bg-[#040A12]/74 p-4 backdrop-blur-xs">
+    <dialog
+      ref={dialogRef}
+      aria-label="실시간 공공 API"
+      onCancel={(e) => {
+        e.preventDefault();
+        onClose();
+      }}
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+      className="fixed inset-0 z-40 m-0 h-screen max-h-none w-screen max-w-none border-0 bg-[#040A12]/74 p-4 text-inherit backdrop-blur-xs open:flex open:items-center open:justify-center backdrop:bg-transparent focus:outline-none"
+    >
       <div className="flex h-[min(780px,90vh)] w-[min(1040px,96vw)] flex-col overflow-hidden rounded border border-[#293D54] bg-[#0D1927]">
         {/* 헤더 */}
         <div className="flex items-center justify-between gap-3 border-b border-[#1E2F42] px-5 py-3.5">
@@ -1073,6 +1086,6 @@ export const LiveApiPanel: React.FC<LiveApiPanelProps> = ({
           )}
         </div>
       </div>
-    </div>
+    </dialog>
   );
 };

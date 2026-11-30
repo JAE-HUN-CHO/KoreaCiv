@@ -71,9 +71,32 @@ def query_variants(name: str) -> list[str]:
     base = re.sub(r"\s*\(.*?\)\s*", " ", name).strip()
     if base and base not in out:
         out.append(base)
+    # "평택·당진항" -> "평택당진항", "평택항" / "한울·신한울 원자력본부" -> "한울원자력본부"
+    if "·" in base:
+        joined = base.replace("·", "")
+        if joined and joined not in out:
+            out.append(joined)
+        parts = [p.strip() for p in base.split("·") if p.strip()]
+        if len(parts) >= 2:
+            tail = parts[-1]
+            m = re.search(r"(원자력본부|원자력발전소|화력발전소|복합화력|화력|발전소|항)$", tail)
+            if m and not parts[0].endswith(m.group(1)):
+                combined = f"{parts[0]}{m.group(1)}"
+                if combined not in out:
+                    out.append(combined)
     first = re.split(r"[·/]", base)[0].strip()
     if first and first not in out:
         out.append(first)
+    # "영축총림 통도사" -> "통도사"
+    tokens = base.split()
+    if len(tokens) >= 2 and len(tokens[-1]) >= 2 and tokens[-1] not in out:
+        out.append(tokens[-1])
+    # 괄호 안의 세부 시설명("백제역사유적지구 (공산성·국립공주박물관)" -> "공산성", "국립공주박물관")
+    for m in re.finditer(r"\(([^)]+)\)", name):
+        for p in re.split(r"[·/,]", m.group(1)):
+            p = p.strip()
+            if len(p) >= 2 and p not in out:
+                out.append(p)
     return out
 
 

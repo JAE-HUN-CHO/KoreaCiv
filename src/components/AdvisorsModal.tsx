@@ -7,6 +7,7 @@ import {
   formatManwon,
   formatPopulation,
 } from '../utils/formatters';
+import { useNativeDialog } from '../utils/useModalFocus';
 
 interface AdvisorsModalProps {
   cities: CityComputed[];
@@ -46,6 +47,7 @@ export const AdvisorsModal: React.FC<AdvisorsModalProps> = ({
   onJumpToCity,
   onJumpToFacility,
 }) => {
+  const dialogRef = useNativeDialog();
   const [activeId, setActiveId] = useState<AdvisorId>('economy');
 
   const analytics = useMemo(() => {
@@ -197,7 +199,18 @@ export const AdvisorsModal: React.FC<AdvisorsModalProps> = ({
   );
 
   return (
-    <div className="fixed inset-0 z-40 flex items-center justify-center bg-[#040A12]/72 p-4 backdrop-blur-xs">
+    <dialog
+      ref={dialogRef}
+      aria-label="전략 자문관"
+      onCancel={(e) => {
+        e.preventDefault();
+        onClose();
+      }}
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+      className="fixed inset-0 z-40 m-0 h-screen max-h-none w-screen max-w-none border-0 bg-[#040A12]/72 p-4 text-inherit backdrop-blur-xs open:flex open:items-center open:justify-center backdrop:bg-transparent focus:outline-none"
+    >
       <div className="flex h-[min(800px,90vh)] w-[min(1080px,96vw)] flex-col overflow-hidden rounded border border-[#293D54] bg-[#0D1927]">
         {/* 헤더 */}
         <div className="flex items-center justify-between border-b border-[#1E2F42] px-5 py-3.5">
@@ -486,7 +499,7 @@ export const AdvisorsModal: React.FC<AdvisorsModalProps> = ({
                     </div>
                   </div>
                   <div>
-                    <div className="text-[11px] text-[#7E94AA]">무역항 · 공항 · 화물축</div>
+                    <div className="text-[11px] text-[#7E94AA]">무역항 · 공항 · 물동량</div>
                     <div className="font-mono-num mt-0.5 text-sm font-semibold text-[#ECEAE2]">
                       항만 {analytics.portsCount} · 공항 {analytics.airportsCount} · 14축
                     </div>
@@ -685,6 +698,6 @@ export const AdvisorsModal: React.FC<AdvisorsModalProps> = ({
           </div>
         </div>
       </div>
-    </div>
+    </dialog>
   );
 };

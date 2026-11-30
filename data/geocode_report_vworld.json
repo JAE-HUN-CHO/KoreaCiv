@@ -1,10 +1,10 @@
 {
-  "generatedAt": "2026-11-27T16:50:09Z",
+  "generatedAt": "2026-11-30T10:53:46Z",
   "geocoder": "VWorld (국토교통부 공간정보) 장소·주소 검색",
   "matchRadiusKm": 5.0,
   "checked": 466,
-  "succeeded": 410,
-  "successRate": 0.8798,
+  "succeeded": 417,
+  "successRate": 0.8948,
   "skipped": {
     "defense_hub": "도시 단위 좌표만 쓰므로 제외"
   },
@@ -19,15 +19,15 @@
     },
     "cultural_site": {
       "checked": 30,
-      "ok": 23
+      "ok": 26
     },
     "power_plant": {
       "checked": 26,
-      "ok": 6
+      "ok": 9
     },
     "port": {
       "checked": 28,
-      "ok": 22
+      "ok": 23
     },
     "airport": {
       "checked": 15,
