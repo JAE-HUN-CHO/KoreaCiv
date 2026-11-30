@@ -23,7 +23,7 @@
 
 ## 로컬 실행
 
-Node.js 22 이상이 필요합니다.
+Node.js 22 이상이 필요합니다. 배포 워크플로는 Node 24로 빌드합니다.
 
 ```bash
 npm install
@@ -42,6 +42,7 @@ http://localhost:3000 에서 열립니다. `server.ts`(Express)가 화면과 `/a
 | `SGIS_CONSUMER_KEY`, `SGIS_CONSUMER_SECRET` | 행정경계, 센서스 인구 | [SGIS 오픈 API](https://sgis.kostat.go.kr/developer/html/main.html) |
 | `KOSIS_API_KEY` | GRDP, 주민등록인구, 고령화율 시계열 | [KOSIS](https://kosis.kr) |
 | `VWORLD_API_KEY` | 장소 검색, 지오코딩 | [VWorld](https://www.vworld.kr) |
+| `DATA_GO_KR_SERVICE_KEY` | 항만 물동량, 대학 연구비, 대학알리미 학교코드 | [공공데이터포털](https://www.data.go.kr) |
 
 키는 서버에서만 읽고 브라우저로 보내지 않습니다.
 
