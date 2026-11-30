@@ -73,8 +73,47 @@ const RAMPS: Record<Exclude<LensId, 'terrain'>, string[]> = {
   power_capacity: ['#16212E', '#323E59', '#614F8A', '#AD5C9E', '#F5B547'],
   university_rd: ['#15202E', '#203E5E', '#2D669C', '#4E9DE0', '#A3E4FF'],
   disaster_damage: ['#192533', '#4F3438', '#8F3E3A', '#D14B36', '#FF8A5B'],
+  accessibility: ['#78F0C4', '#39B8A5', '#2F7CA6', '#5D4E8C', '#2A203B'],
   history: ['#B5383E', '#C97B59', '#2F4358', '#398A7A', '#6CD49A'],
 };
+
+// 서울역 기준 KTX·항공 거점 소요시간(분) — 등시선 추정 모델용
+const ACCESSIBILITY_HUBS: ReadonlyArray<{ lat: number; lon: number; baseMin: number; transferMin: number }> = [
+  { lat: 37.555, lon: 126.971, baseMin: 0, transferMin: 0 },     // 서울역
+  { lat: 36.794, lon: 127.104, baseMin: 35, transferMin: 15 },   // 천안아산
+  { lat: 36.620, lon: 127.327, baseMin: 48, transferMin: 15 },   // 오송
+  { lat: 36.332, lon: 127.434, baseMin: 58, transferMin: 15 },   // 대전
+  { lat: 37.352, lon: 127.946, baseMin: 65, transferMin: 15 },   // 원주
+  { lat: 35.879, lon: 128.628, baseMin: 105, transferMin: 15 },  // 동대구
+  { lat: 35.137, lon: 126.791, baseMin: 105, transferMin: 15 },  // 광주송정
+  { lat: 35.850, lon: 127.162, baseMin: 115, transferMin: 15 },  // 전주
+  { lat: 37.764, lon: 128.900, baseMin: 115, transferMin: 15 },  // 강릉
+  { lat: 35.551, lon: 129.139, baseMin: 135, transferMin: 15 },  // 울산
+  { lat: 36.071, lon: 129.342, baseMin: 145, transferMin: 15 },  // 포항
+  { lat: 34.791, lon: 126.386, baseMin: 145, transferMin: 15 },  // 목포
+  { lat: 35.115, lon: 129.042, baseMin: 155, transferMin: 15 },  // 부산
+  { lat: 34.753, lon: 127.749, baseMin: 175, transferMin: 15 },  // 여수엑스포
+];
+
+export function estimateSeoulTravelMinutes(tile: HexTile): number {
+  if (tile.islandGroup === 'jeju') {
+    const dAir = Math.hypot((tile.lat - 33.511) * 111, (tile.lon - 126.493) * 92);
+    return Math.round(115 + (dAir * 1.25 / 50) * 60);
+  }
+  if (tile.islandGroup === 'ulleung') {
+    return 330;
+  }
+  const dSeoul = Math.hypot((tile.lat - 37.555) * 111, (tile.lon - 126.971) * 89);
+  let best = (dSeoul * 1.25 / 72) * 60;
+  for (let i = 1; i < ACCESSIBILITY_HUBS.length; i++) {
+    const h = ACCESSIBILITY_HUBS[i];
+    const dHub = Math.hypot((tile.lat - h.lat) * 111, (tile.lon - h.lon) * 89);
+    const total = h.baseMin + h.transferMin + (dHub * 1.25 / 55) * 60;
+    if (total < best) best = total;
+  }
+  const reliefPenalty = tile.relief === 'mountain' ? 18 : tile.relief === 'hills' ? 7 : 0;
+  return Math.max(10, Math.round(best + reliefPenalty));
+}
 
 /**
  * 현재 활성 렌즈에 따른 육각 타일 채우기 색상 반환
@@ -176,6 +215,11 @@ export function getHexFillColor(
       const t = (logV - 2.0) / 1.65;
       return sampleRamp(t, RAMPS.disaster_damage);
     }
+    case 'accessibility': {
+      const mins = estimateSeoulTravelMinutes(tile);
+      const t = (mins - 45) / 225;
+      return sampleRamp(t, RAMPS.accessibility);
+    }
     case 'history': {
       if (!historyCtx) return '#1B2838';
       if (historyCtx.mode === 'boundaries') {
@@ -276,6 +320,15 @@ export function getLensTileMetricText(
         label: '10년 누적 재해피해',
         value: `${city.disasterDamage100M.toLocaleString('ko-KR')}억원`,
       };
+    case 'accessibility': {
+      const mins = estimateSeoulTravelMinutes(tile);
+      const hrs = Math.floor(mins / 60);
+      const rem = mins % 60;
+      return {
+        label: '서울역 예상 소요시간 (추정)',
+        value: hrs > 0 ? `약 ${hrs}시간 ${rem}분` : `약 ${mins}분`,
+      };
+    }
     case 'history': {
       if (!historyCtx) {
         return { label: '역사 센서스', value: '데이터 준비 중' };

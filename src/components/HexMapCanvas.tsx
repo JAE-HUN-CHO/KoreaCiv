@@ -1548,6 +1548,7 @@ export const HexMapCanvas: React.FC<HexMapCanvasProps> = ({
     <div ref={containerRef} className="relative h-full w-full overflow-hidden select-none">
       <canvas
         ref={canvasRef}
+        data-map-canvas="true"
         onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}
         onPointerUp={handlePointerUp}

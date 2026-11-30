@@ -66,6 +66,7 @@ export type LensId =
   | 'power_capacity'
   | 'university_rd'
   | 'disaster_damage'
+  | 'accessibility'
   | 'history';
 
 export type HistoryCensusYear = '2010' | '2015' | '2020' | '2024';
