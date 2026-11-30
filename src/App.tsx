@@ -43,6 +43,7 @@ import {
 const AdvisorsModal = lazy(() => import('./components/AdvisorsModal').then((m) => ({ default: m.AdvisorsModal })));
 const ExplorerDrawer = lazy(() => import('./components/ExplorerDrawer').then((m) => ({ default: m.ExplorerDrawer })));
 const WondersPanel = lazy(() => import('./components/WondersPanel').then((m) => ({ default: m.WondersPanel })));
+const QuizModal = lazy(() => import('./components/QuizModal').then((m) => ({ default: m.QuizModal })));
 const SourcesModal = lazy(() => import('./components/SourcesModal').then((m) => ({ default: m.SourcesModal })));
 const LiveApiPanel = lazy(() => import('./components/LiveApiPanel').then((m) => ({ default: m.LiveApiPanel })));
 
@@ -57,7 +58,7 @@ const REGION_PRESETS: { id: string; label: string; lat: number; lon: number; zoo
 ];
 
 const VALID_LENS_IDS = new Set<string>(LENS_DEFINITIONS.map((l) => l.id));
-const VALID_TABS = new Set<WorkspaceTab>(['map', 'advisors', 'explorer', 'wonders', 'live_api']);
+const VALID_TABS = new Set<WorkspaceTab>(['map', 'advisors', 'explorer', 'wonders', 'quiz', 'live_api']);
 
 function readInitialUrlState() {
   if (typeof window === 'undefined') {
@@ -89,10 +90,45 @@ export default function App() {
     () => typeof window !== 'undefined' && window.matchMedia('(max-width: 767px)').matches
   );
   const [sourcesOpen, setSourcesOpen] = useState(false);
+  const [shareCopied, setShareCopied] = useState(false);
+  const shareTimerRef = useRef<number | null>(null);
 
   const [selectedCityId, setSelectedCityId] = useState<string | null>(() =>
     initialUrl.city && world.cityMap.has(initialUrl.city) ? initialUrl.city : null
   );
+
+  useEffect(() => {
+    return () => {
+      if (shareTimerRef.current !== null) {
+        window.clearTimeout(shareTimerRef.current);
+      }
+    };
+  }, []);
+
+  const handleShareLink = useCallback(async () => {
+    try {
+      await navigator.clipboard.writeText(window.location.href);
+      setShareCopied(true);
+      if (shareTimerRef.current !== null) {
+        window.clearTimeout(shareTimerRef.current);
+      }
+      shareTimerRef.current = window.setTimeout(() => {
+        setShareCopied(false);
+        shareTimerRef.current = null;
+      }, 2000);
+    } catch {
+      // 클립보드 권한 불가 시 무시
+    }
+  }, []);
+
+  const handleExportPng = useCallback(() => {
+    const canvas = document.querySelector<HTMLCanvasElement>('canvas[data-map-canvas="true"]');
+    if (!canvas) return;
+    const link = document.createElement('a');
+    link.download = `koreaciv-${activeLens}${selectedCityId ? `-${selectedCityId}` : ''}.png`;
+    link.href = canvas.toDataURL('image/png');
+    link.click();
+  }, [activeLens, selectedCityId]);
   const [compareMode, setCompareMode] = useState<boolean>(() =>
     Boolean(
       initialUrl.city &&
@@ -319,10 +355,12 @@ export default function App() {
     sigunguBorders: true,
   });
 
-  // 물류 렌즈로 들어올 때 항만·공항 레이어를 켬. 이후 사용자가 끄면 그대로 둠
+  // 물류 렌즈로 들어올 때 항만·공항 레이어를, 접근성 렌즈에서는 KTX 고속철도 레이어를 켬
   useEffect(() => {
     if (activeLens === 'freight_logistics') {
       setLayers((prev) => (prev.ports && prev.airports ? prev : { ...prev, ports: true, airports: true }));
+    } else if (activeLens === 'accessibility') {
+      setLayers((prev) => (prev.railways ? prev : { ...prev, railways: true }));
     }
   }, [activeLens]);
 
@@ -577,6 +615,9 @@ export default function App() {
         activeTab={activeTab}
         onSelectTab={(tab) => setActiveTab(tab)}
         onOpenSources={() => setSourcesOpen(true)}
+        onShareLink={() => void handleShareLink()}
+        shareCopied={shareCopied}
+        onExportPng={handleExportPng}
       />
 
       <main className="relative min-h-0 flex-1 overflow-hidden">
@@ -799,6 +840,20 @@ export default function App() {
             <WondersPanel
               facilities={world.facilities}
               onJumpToFacility={handleJumpToFacility}
+              onClose={() => setActiveTab('map')}
+            />
+          </Suspense>
+          </PanelErrorBoundary>
+        )}
+
+        {/* 대한민국 문명 퀴즈 */}
+        {activeTab === 'quiz' && (
+          <PanelErrorBoundary onClose={() => setActiveTab('map')}>
+          <Suspense fallback={null}>
+            <QuizModal
+              cities={world.cities}
+              facilities={world.facilities}
+              onJumpToCity={(cityId, lens) => handleJumpToCity(cityId, lens)}
               onClose={() => setActiveTab('map')}
             />
           </Suspense>

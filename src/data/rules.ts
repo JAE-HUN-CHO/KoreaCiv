@@ -801,6 +801,25 @@ export const LENS_DEFINITIONS: LensDefinition[] = [
     ],
   },
   {
+    id: 'accessibility',
+    nameKo: '수도권 접근성 (등시선 · 추정)',
+    shortName: '접근성',
+    civTerm: 'Rail Isochrone',
+    phase: 2,
+    category: 'infra',
+    unit: '분 (추정)',
+    description:
+      'KTX 주요 거점역·공항 환승과 도로 이동을 결합해 서울역까지 예상 소요시간(분)을 추정한 등시선 지도입니다. 고속철도 축선과 교통 소외 지역이 뚜렷하게 대비됩니다.',
+    sourceLabel: 'KTX 주요 거점 소요시간 + 직선거리 기반 모델 (추정)',
+    legendStops: [
+      { color: '#78F0C4', label: '≤ 45분' },
+      { color: '#39B8A5', label: '90분' },
+      { color: '#2F7CA6', label: '150분' },
+      { color: '#5D4E8C', label: '210분' },
+      { color: '#2A203B', label: '270분+' },
+    ],
+  },
+  {
     id: 'history',
     nameKo: '역사 · 센서스 변천',
     shortName: '역사',

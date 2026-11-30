@@ -11,6 +11,7 @@ import { getKoreaCivWorld, rebuildWorldWithLiveApiData } from '../src/engine/hex
 import { CIV_RULES } from '../src/data/rules';
 import { lookupHexGridPopulation } from '../src/data/populationData';
 import { lookupHexTerrain, validateHexTerrainFile } from '../src/data/terrainData';
+import { estimateSeoulTravelMinutes } from '../src/utils/formatters';
 import type { KoreaCivWorld } from '../src/engine/hexGrid';
 import type { LiveBootstrapResponse } from '../src/services/publicApis';
 
@@ -223,6 +224,21 @@ for (const [label, build] of worlds) {
           0,
           `문화유산 0곳인데 100점 포화: ${saturatedEmpty.map((c) => c.name).join(', ')}`
         );
+      });
+
+      it('접근성 등시선 모델이 서울 < 대전 < 부산 순으로 소요시간을 추정함', () => {
+        const pickCenter = (cityId: string) => {
+          const c = world.cityMap.get(cityId);
+          return c?.centerHexId ? world.hexMap.get(c.centerHexId) : undefined;
+        };
+        const seoul = pickCenter('seoul');
+        const daejeon = pickCenter('daejeon');
+        const busan = pickCenter('busan');
+        assert.ok(seoul && daejeon && busan);
+        const tSeoul = estimateSeoulTravelMinutes(seoul);
+        const tDaejeon = estimateSeoulTravelMinutes(daejeon);
+        const tBusan = estimateSeoulTravelMinutes(busan);
+        assert.ok(tSeoul < tDaejeon && tDaejeon < tBusan, `서울(${tSeoul}분) < 대전(${tDaejeon}분) < 부산(${tBusan}분)`);
       });
 
       it('모든 시설이 존재하는 도시를 참조함', () => {
