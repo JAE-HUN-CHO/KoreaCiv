@@ -999,6 +999,28 @@ export const HexMapCanvas: React.FC<HexMapCanvasProps> = ({
       ctx.restore();
     };
 
+    // 일반 시설을 그리기 전에 불가사의 이름표 영역을 미리 예약해 일반 시설 라벨이 불가사의 라벨을 가리지 않게 함
+    if (layers.wonders) {
+      ctx.save();
+      ctx.font = '600 10.5px "Noto Sans KR", sans-serif';
+      for (const f of visibleFacilities) {
+        if (!f.isWonder || f.x === undefined || f.y === undefined) continue;
+        const sx = toScreenX(f.x);
+        const sy = toScreenY(f.y);
+        if (sx < -30 || sx > width + 30 || sy < -30 || sy > height + 30) continue;
+        const isSelected = f.id === selectedFacilityId;
+        const isHovered = f.id === hoveredFacilityIdRef.current;
+        if (cam.zoom >= 1.5 || isSelected || isHovered) {
+          const r = isSelected || isHovered ? 9.5 : 7.5;
+          const tw = ctx.measureText(f.name).width;
+          const lx1 = sx - tw / 2 - 5;
+          const ly1 = sy - r - 19;
+          placedFacilityLabels.push({ x1: lx1, y1: ly1, x2: lx1 + tw + 10, y2: ly1 + 16 });
+        }
+      }
+      ctx.restore();
+    }
+
     // 일반 시설 먼저, 불가사의는 최상단에 그리기
     for (const f of visibleFacilities) {
       if (!f.isWonder) drawFacilityMarker(f);

@@ -24,6 +24,7 @@ import {
   type SgisBoundaryOverlay,
   type SgisSubdistrictsResponse,
 } from '../services/publicApis';
+import { useModalFocus } from '../utils/useModalFocus';
 
 interface LiveApiPanelProps {
   apiStatus: ApiStatusResponse | null;
@@ -91,6 +92,7 @@ export const LiveApiPanel: React.FC<LiveApiPanelProps> = ({
   onClearCustomPins,
   onClose,
 }) => {
+  const dialogRef = useModalFocus<HTMLDivElement>();
   const statusLabel = (ok: boolean) =>
     apiStatus?.staticMode ? (ok ? '스냅샷' : '정적 배포 미지원') : ok ? '연결됨' : '키 필요';
   const [tab, setTab] = useState<ApiTab>('sgis');
@@ -346,13 +348,15 @@ export const LiveApiPanel: React.FC<LiveApiPanelProps> = ({
 
   return (
     <div
+      ref={dialogRef}
+      tabIndex={-1}
       role="dialog"
       aria-modal="true"
       aria-label="실시간 공공 API"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
-      className="fixed inset-0 z-40 flex items-center justify-center bg-[#040A12]/74 p-4 backdrop-blur-xs"
+      className="fixed inset-0 z-40 flex items-center justify-center bg-[#040A12]/74 p-4 backdrop-blur-xs focus:outline-none"
     >
       <div className="flex h-[min(780px,90vh)] w-[min(1040px,96vw)] flex-col overflow-hidden rounded border border-[#293D54] bg-[#0D1927]">
         {/* 헤더 */}

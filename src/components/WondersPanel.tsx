@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { ArrowUpRight, X } from 'lucide-react';
 import type { FacilityPoint } from '../types/civ';
 import { PROVINCE_META } from '../data/rules';
+import { useModalFocus } from '../utils/useModalFocus';
 
 interface WondersPanelProps {
   facilities: FacilityPoint[];
@@ -14,6 +15,7 @@ export const WondersPanel: React.FC<WondersPanelProps> = ({
   onJumpToFacility,
   onClose,
 }) => {
+  const dialogRef = useModalFocus<HTMLDivElement>();
   const [tab, setTab] = useState<'wonders' | 'parks' | 'universities' | 'cultural'>('wonders');
   const [univQuery, setUnivQuery] = useState('');
   const [univScope, setUnivScope] = useState<'all' | 'top24' | 'with_grant'>('all');
@@ -57,13 +59,15 @@ export const WondersPanel: React.FC<WondersPanelProps> = ({
 
   return (
     <div
+      ref={dialogRef}
+      tabIndex={-1}
       role="dialog"
       aria-modal="true"
       aria-label="대한민국의 불가사의"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
-      className="fixed inset-0 z-40 flex items-center justify-center bg-[#040A12]/72 p-4 backdrop-blur-xs"
+      className="fixed inset-0 z-40 flex items-center justify-center bg-[#040A12]/72 p-4 backdrop-blur-xs focus:outline-none"
     >
       <div className="flex h-[min(760px,88vh)] w-[min(1120px,96vw)] flex-col overflow-hidden rounded border border-[#293D54] bg-[#0D1927]">
         {/* 헤더 */}

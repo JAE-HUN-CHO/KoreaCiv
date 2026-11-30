@@ -3,6 +3,7 @@ import { ExternalLink, X } from 'lucide-react';
 import type { GridStats } from '../types/civ';
 import { DATA_SOURCES, EXCLUDED_ITEMS } from '../data/koreaFacilities';
 import { CIV_RULES, LENS_DEFINITIONS } from '../data/rules';
+import { useModalFocus } from '../utils/useModalFocus';
 
 interface SourcesModalProps {
   stats: GridStats;
@@ -10,6 +11,7 @@ interface SourcesModalProps {
 }
 
 export const SourcesModal: React.FC<SourcesModalProps> = ({ stats, onClose }) => {
+  const dialogRef = useModalFocus<HTMLDivElement>();
   const totalWonders =
     stats.naturalWondersCount +
     stats.academicWondersCount +
@@ -17,13 +19,15 @@ export const SourcesModal: React.FC<SourcesModalProps> = ({ stats, onClose }) =>
 
   return (
     <div
+      ref={dialogRef}
+      tabIndex={-1}
       role="dialog"
       aria-modal="true"
       aria-label="데이터 출처 및 Civ 변환 규칙"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[#040A12]/76 p-4 backdrop-blur-xs"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[#040A12]/76 p-4 backdrop-blur-xs focus:outline-none"
     >
       <div className="flex h-[min(820px,90vh)] w-[min(980px,96vw)] flex-col overflow-hidden rounded border border-[#293D54] bg-[#0D1927]">
         {/* 헤더 */}
