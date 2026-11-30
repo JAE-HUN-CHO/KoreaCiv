@@ -217,7 +217,7 @@ export function getHexFillColor(
     }
     case 'accessibility': {
       const mins = estimateSeoulTravelMinutes(tile);
-      const t = (mins - 30) / 250;
+      const t = (mins - 45) / 225;
       return sampleRamp(t, RAMPS.accessibility);
     }
     case 'history': {

@@ -93,7 +93,7 @@ export const TopBar: React.FC<TopBarProps> = ({
           type="button"
           onClick={onShareLink}
           title="현재 지도·렌즈·도시 비교 링크 복사"
-          aria-label="현재 화면 링크 복사"
+          aria-label={shareCopied ? '링크 복사됨' : '현재 화면 링크 복사'}
           className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded border border-[#2C4057] bg-[#132234] px-2 py-1.5 text-xs font-medium text-[#DCE4EC] transition-colors hover:border-[#D4A84B]/60 hover:text-[#F5D684] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D4A84B]"
         >
           {shareCopied ? (
@@ -102,6 +102,9 @@ export const TopBar: React.FC<TopBarProps> = ({
             <Share2 className="h-3.5 w-3.5 text-[#9CB0C4]" aria-hidden="true" />
           )}
           <span className="hidden md:inline">{shareCopied ? '복사됨' : '공유'}</span>
+          <span className="sr-only" aria-live="polite">
+            {shareCopied ? '현재 화면 링크가 클립보드에 복사되었습니다.' : ''}
+          </span>
         </button>
         <button
           type="button"

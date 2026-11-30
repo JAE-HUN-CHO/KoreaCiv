@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { ArrowUpRight, Check, Copy, RefreshCw, Trophy, X } from 'lucide-react';
 import type { CityComputed, FacilityPoint, LensId } from '../types/civ';
 import { PROVINCE_META } from '../data/rules';
@@ -112,11 +112,11 @@ function buildQuizQuestions(cities: CityComputed[], _facilities: FacilityPoint[]
     {
       id: 'degree',
       category: '학위 · Science',
-      prompt: '25세 이상 인구 중 대졸 이상 학위 비중이 가장 높은 도시는?',
+      prompt: '25세 이상 인구 중 전문대졸·대졸 이상 학위 비중이 가장 높은 도시는?',
       lens: 'education',
       correctCityId: byDegree[0].id,
       options: pickDistractors(byDegree, byDegree[0], (c) => `${c.collegeDegreePct.toFixed(1)}%`),
-      explanation: `${byDegree[0].name}은(는) 대졸 이상 비중 ${byDegree[0].collegeDegreePct.toFixed(1)}%로 전국 1위입니다.`,
+      explanation: `${byDegree[0].name}은(는) 전문대졸·대졸 이상 비중 ${byDegree[0].collegeDegreePct.toFixed(1)}%로 전국 1위입니다.`,
     },
     {
       id: 'aging',
@@ -146,6 +146,9 @@ export const QuizModal: React.FC<QuizModalProps> = ({
 }) => {
   const dialogRef = useNativeDialog();
   const [seed, setSeed] = useState(0);
+  const [questions, setQuestions] = useState<QuizQuestion[]>(() =>
+    buildQuizQuestions(cities, facilities, 0)
+  );
   const [currentIdx, setCurrentIdx] = useState(0);
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [copied, setCopied] = useState(false);
@@ -159,11 +162,6 @@ export const QuizModal: React.FC<QuizModalProps> = ({
     };
   }, []);
 
-  const questions = useMemo(
-    () => buildQuizQuestions(cities, facilities, seed),
-    [cities, facilities, seed]
-  );
-
   const current = questions[currentIdx];
   const chosenId = current ? answers[current.id] : undefined;
   const isFinished = Object.keys(answers).length === questions.length;
@@ -175,7 +173,9 @@ export const QuizModal: React.FC<QuizModalProps> = ({
   };
 
   const handleRestart = () => {
-    setSeed((s) => s + 1);
+    const nextSeed = seed + 1;
+    setSeed(nextSeed);
+    setQuestions(buildQuizQuestions(cities, facilities, nextSeed));
     setCurrentIdx(0);
     setAnswers({});
     setCopied(false);
@@ -212,7 +212,7 @@ export const QuizModal: React.FC<QuizModalProps> = ({
       }}
       className="fixed inset-0 z-40 m-0 h-screen max-h-none w-screen max-w-none border-0 bg-[#040A12]/74 p-4 text-inherit backdrop-blur-xs open:flex open:items-center open:justify-center backdrop:bg-transparent focus:outline-none"
     >
-      <div className="flex w-[min(560px,95vw)] flex-col overflow-hidden rounded border border-[#293D54] bg-[#0D1927]">
+      <div className="flex max-h-[90vh] w-[min(560px,95vw)] flex-col overflow-hidden rounded border border-[#293D54] bg-[#0D1927]">
         {/* 헤더 */}
         <div className="flex items-center justify-between border-b border-[#1E2F42] px-5 py-3.5">
           <div>
@@ -264,7 +264,7 @@ export const QuizModal: React.FC<QuizModalProps> = ({
 
         {/* 본문 */}
         {current && (
-          <div className="space-y-4 p-5">
+          <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-5">
             <div>
               <span className="inline-block rounded bg-[#16273B] px-2 py-0.5 text-[11px] font-medium text-[#D4A84B]">
                 {current.category}
