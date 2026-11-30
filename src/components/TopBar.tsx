@@ -51,7 +51,7 @@ export const TopBar: React.FC<TopBarProps> = ({
       {/* Zone 2: 4 single-line text navigation links */}
       <nav
         aria-label="주요 보기 전환"
-        className="flex min-w-0 flex-1 items-center gap-3 overflow-x-auto text-[13px] font-medium [scrollbar-width:none] max-[359px]:[mask-image:linear-gradient(to_right,black_82%,transparent)] sm:flex-none sm:gap-6 sm:text-sm"
+        className="flex min-w-0 flex-1 items-center gap-3 overflow-x-auto text-[13px] font-medium [scrollbar-width:none] max-[359px]:[mask-image:linear-gradient(to_right,black_82%,transparent)] sm:gap-6 sm:text-sm lg:flex-none"
       >
         {NAV_ITEMS.map((item) => {
           const isActive = activeTab === item.id;
