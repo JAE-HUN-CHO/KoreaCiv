@@ -3,7 +3,7 @@ import { ExternalLink, X } from 'lucide-react';
 import type { GridStats } from '../types/civ';
 import { DATA_SOURCES, EXCLUDED_ITEMS } from '../data/koreaFacilities';
 import { CIV_RULES, LENS_DEFINITIONS } from '../data/rules';
-import { useModalFocus } from '../utils/useModalFocus';
+import { useNativeDialog } from '../utils/useModalFocus';
 
 interface SourcesModalProps {
   stats: GridStats;
@@ -11,23 +11,24 @@ interface SourcesModalProps {
 }
 
 export const SourcesModal: React.FC<SourcesModalProps> = ({ stats, onClose }) => {
-  const dialogRef = useModalFocus<HTMLDivElement>();
+  const dialogRef = useNativeDialog();
   const totalWonders =
     stats.naturalWondersCount +
     stats.academicWondersCount +
     stats.culturalWondersCount;
 
   return (
-    <div
+    <dialog
       ref={dialogRef}
-      tabIndex={-1}
-      role="dialog"
-      aria-modal="true"
       aria-label="데이터 출처 및 Civ 변환 규칙"
+      onCancel={(e) => {
+        e.preventDefault();
+        onClose();
+      }}
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[#040A12]/76 p-4 backdrop-blur-xs focus:outline-none"
+      className="fixed inset-0 z-50 m-0 h-screen max-h-none w-screen max-w-none border-0 bg-[#040A12]/76 p-4 text-inherit backdrop-blur-xs open:flex open:items-center open:justify-center backdrop:bg-transparent focus:outline-none"
     >
       <div className="flex h-[min(820px,90vh)] w-[min(980px,96vw)] flex-col overflow-hidden rounded border border-[#293D54] bg-[#0D1927]">
         {/* 헤더 */}
@@ -208,6 +209,6 @@ export const SourcesModal: React.FC<SourcesModalProps> = ({ stats, onClose }) =>
           </section>
         </div>
       </div>
-    </div>
+    </dialog>
   );
 };
